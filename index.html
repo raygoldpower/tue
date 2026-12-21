@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<title>한마음FC 화요일 출석체크</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif; background: #f1f5f9; color: #0f172a; min-height: 100vh; padding: 1.5rem 1rem 3rem; }
+.wrap { max-width: 480px; margin: 0 auto; }
+
+/* 화요일 야간 풋살 헤더 */
+.title-card { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); border-radius: 20px; padding: 2.4rem 1.25rem 1.85rem; margin-bottom: 1.1rem; text-align: center; color: #fff; position: relative; overflow: hidden; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22); }
+.title-card::before { content: ""; position: absolute; top: -70px; right: -50px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(34, 211, 238, 0.22) 0%, rgba(34, 211, 238, 0) 68%); pointer-events: none; }
+.title-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #22d3ee 0%, #3b82f6 55%, #1e3a8a 100%); }
+.club-name { font-size: 13px; font-weight: 600; color: rgba(226, 232, 240, 0.85); letter-spacing: 0.02em; margin-bottom: 10px; position: relative; }
+.day-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 999px; background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.45); color: #67e8f9; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 12px; position: relative; }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
+.big-date { font-size: 36px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 6px; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28); font-variant-numeric: tabular-nums; position: relative; }
+.sub-info { font-size: 14px; color: #bae6fd; font-weight: 600; position: relative; }
+
+.coach-header-toggle { position: absolute; top: 12px; right: 12px; z-index: 2; font-size: 11px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.24); padding: 5px 10px; border-radius: 999px; cursor: pointer; display: flex; align-items: center; gap: 4px; color: #e0f2fe; font-weight: 700; }
+.coach-header-toggle:hover { background: rgba(255, 255, 255, 0.2); }
+
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 1.35rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+.section-title { font-size: 14px; font-weight: 700; color: #0f172a; letter-spacing: -0.01em; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; }
+
+label { display: block; font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 8px; }
+.required { color: #ef4444; margin-left: 2px; }
+input[type="text"] { width: 100%; padding: 13px 14px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 16px; outline: none; background: #f8fafc; color: #0f172a; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; }
+input[type="text"]::placeholder { color: #94a3b8; }
+input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+
+.status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.status-btn { border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 16px 4px; font-size: 15px; font-weight: 700; text-align: center; cursor: pointer; background: #fff; color: #334155; transition: all 0.15s; user-select: none; }
+.status-btn:hover { border-color: #93c5fd; background: #f8fbff; }
+.status-btn .icon { font-size: 24px; display: block; margin-bottom: 6px; }
+.status-btn.sel-attend { background: #dbeafe; color: #1d4ed8; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12); }
+.status-btn.sel-absent { background: #fee2e2; color: #b91c1c; border-color: #f87171; }
+.status-btn.sel-undecided { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+
+.submit-btn { width: 100%; padding: 16px; border-radius: 12px; border: none; background: #2563eb; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 1.1rem; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28); transition: background 0.15s, opacity 0.15s, transform 0.1s; }
+.submit-btn:hover { background: #1d4ed8; }
+.submit-btn:active { transform: translateY(1px); }
+.submit-btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.hint { font-size: 12px; color: #64748b; margin-top: 8px; text-align: center; min-height: 16px; }
+
+.count-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.25rem; }
+.count-card { border-radius: 12px; padding: 14px 8px; text-align: center; border: 1px solid transparent; }
+.count-card.cc-attend { background: #eff6ff; border-color: #bfdbfe; }
+.count-card.cc-absent { background: #fef2f2; border-color: #fecaca; }
+.count-card.cc-undecided { background: #fffbeb; border-color: #fde68a; }
+.count-num { font-size: 26px; font-weight: 800; }
+.count-label { font-size: 12px; margin-top: 2px; font-weight: 700; }
+.cnt-attend { color: #1d4ed8; }
+.cnt-absent { color: #b91c1c; }
+.cnt-undecided { color: #92400e; }
+
+.divider { height: 1px; background: #e2e8f0; margin: 1rem 0; }
+.member-group { margin-bottom: 1rem; }
+.member-group:last-child { margin-bottom: 0; }
+.group-label { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; display: inline-block; margin-bottom: 8px; }
+.lbl-attend { background: #dbeafe; color: #1d4ed8; }
+.lbl-absent { background: #fee2e2; color: #b91c1c; }
+.lbl-undecided { background: #fef3c7; color: #92400e; }
+.member-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px; }
+.member-chip { font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; font-weight: 600; }
+.empty-msg { font-size: 13px; color: #94a3b8; padding-top: 2px; }
+
+/* 팀배정 카드 */
+.team-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 1.35rem 1.25rem; margin-bottom: 1rem; display: block; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+.team-waiting { font-size: 13px; color: #64748b; text-align: center; padding: 1rem 0; }
+.team-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 0.5rem; }
+.team-box { border-radius: 12px; padding: 12px; color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.team-box.teamA { background: linear-gradient(135deg, #2563eb, #1e3a8a); }
+.team-box.teamB { background: linear-gradient(135deg, #be123c, #7f1d1d); }
+.team-box.teamC { background: linear-gradient(135deg, #0e7490, #164e63); }
+.team-box.teamD { background: linear-gradient(135deg, #b45309, #713f12); }
+.team-name { font-size: 14px; font-weight: 700; margin-bottom: 8px; text-align: center; }
+.team-members { display: flex; flex-direction: column; gap: 6px; }
+.team-member-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.16); padding: 4px 8px; border-radius: 8px; }
+.team-member-name { font-size: 13px; font-weight: 500; }
+.team-count { font-size: 11px; opacity: 0.8; text-align: center; margin-top: 8px; }
+
+/* 코치 모드 패널 */
+.coach-panel { background: #eff6ff; border: 1.5px dashed #60a5fa; border-radius: 12px; padding: 12px; margin-bottom: 12px; display: none; }
+.coach-panel-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.public-toggle-btn { font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 8px; border: none; cursor: pointer; color: #fff; white-space: nowrap; }
+.public-toggle-btn.is-public { background: #0891b2; }
+.public-toggle-btn.is-hidden { background: #dc2626; }
+.coach-member-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+.coach-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 6px 8px; border-radius: 8px; border: 1px solid #bfdbfe; font-size: 12.5px; font-weight: 600; gap: 4px; color: #1e293b; }
+.coach-sel { font-size: 11.5px; padding: 2px 4px; border-radius: 6px; border: 1px solid #93c5fd; background: #f8fafc; font-weight: 600; cursor: pointer; color: #1e3a8a; }
+.coach-apply-btn { width: 100%; padding: 11px; border-radius: 10px; border: none; background: #2563eb; color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.coach-apply-btn:hover { background: #1d4ed8; }
+
+@media (max-width: 380px) {
+  .big-date { font-size: 31px; }
+  .status-btn { font-size: 14px; }
+  .team-grid { gap: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="title-card">
+    <button type="button" class="coach-header-toggle" onclick="promptCoachMode()">⚽ 코치모드</button>
+    <div class="club-name">⚽ 한마음FC 화요일 출석체크</div>
+    <div class="day-badge"><span class="badge-dot"></span>화요일 야간 풋살</div>
+    <div class="big-date" id="big-date">불러오는 중...</div>
+    <div class="sub-info">매주 화요일 저녁 7시 풋살 출석체크</div>
+  </div>
+
+  <!-- 출석 등록 -->
+  <div class="card">
+    <p class="section-title">📝 출석 등록</p>
+    <div style="margin-bottom:1.25rem;">
+      <label>이름 <span class="required">*</span></label>
+      <input type="text" id="name" placeholder="실명으로 입력해 주세요" />
+    </div>
+    <div>
+      <label>출석 여부 <span class="required">*</span></label>
+      <div class="status-grid">
+        <div class="status-btn" id="btn-attend" onclick="selectStatus('attend')"><span class="icon">✓</span>출석</div>
+        <div class="status-btn" id="btn-absent" onclick="selectStatus('absent')"><span class="icon">✗</span>불참</div>
+        <div class="status-btn" id="btn-undecided" onclick="selectStatus('undecided')"><span class="icon">?</span>미정</div>
+      </div>
+    </div>
+    <button class="submit-btn" id="submit-btn" onclick="submitForm()">출석 등록하기</button>
+    <p class="hint" id="status-hint"></p>
+  </div>
+
+  <!-- 팀 배정 -->
+  <div class="team-card" id="team-card">
+    <p class="section-title">⚽ 팀 배정</p>
+
+    <div class="coach-panel" id="coachPanel">
+      <div class="coach-panel-row">
+        <span style="font-size: 12px; font-weight: bold; color: #1d4ed8;">⚽ 팀 수동 조율 중</span>
+        <button type="button" class="public-toggle-btn is-public" id="publicBtn" onclick="togglePublicStatus()">👁️ 공개 상태</button>
+      </div>
+      <div class="coach-member-grid" id="coachMemberList"></div>
+      <button type="button" class="coach-apply-btn" onclick="applyCoachTeamChanges()">팀 변경 적용하기</button>
+    </div>
+
+    <div id="team-content"><div class="team-waiting">출석 인원이 등록되면 팀이 배정됩니다</div></div>
+  </div>
+
+  <!-- 출석 현황 -->
+  <div class="card">
+    <p class="section-title">📊 출석 현황</p>
+    <div class="count-grid">
+      <div class="count-card cc-attend"><div class="count-num cnt-attend" id="cnt-attend">-</div><div class="count-label cnt-attend">출석</div></div>
+      <div class="count-card cc-absent"><div class="count-num cnt-absent" id="cnt-absent">-</div><div class="count-label cnt-absent">불참</div></div>
+      <div class="count-card cc-undecided"><div class="count-num cnt-undecided" id="cnt-undecided">-</div><div class="count-label cnt-undecided">미정</div></div>
+    </div>
+    <div class="member-group">
+      <span class="group-label lbl-attend">✓ 출석</span>
+      <div class="member-list" id="list-attend"><span class="empty-msg">아직 없습니다</span></div>
+    </div>
+    <div class="divider"></div>
+    <div class="member-group">
+      <span class="group-label lbl-absent">✗ 불참</span>
+      <div class="member-list" id="list-absent"><span class="empty-msg">아직 없습니다</span></div>
+    </div>
+    <div class="divider"></div>
+    <div class="member-group">
+      <span class="group-label lbl-undecided">? 미정</span>
+      <div class="member-list" id="list-undecided"><span class="empty-msg">아직 없습니다</span></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const PROXY_URL = 'https://hanmaeum-attendance.min85power.workers.dev';
+
+  let targetDate = '';
+  let selectedStatus = null;
+  let isCoachMode = false;
+  let cachedData = null;
+
+  function setupDate() {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = (2 - day + 7) % 7;
+
+    const tue = new Date(now);
+    tue.setDate(now.getDate() + diff);
+
+    const y = tue.getFullYear();
+    const m = tue.getMonth() + 1;
+    const d = tue.getDate();
+
+    targetDate = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    document.getElementById('big-date').textContent = m + '월 ' + d + '일 화요일';
+  }
+
+  function selectStatus(status) {
+    selectedStatus = status;
+    ['attend', 'absent', 'undecided'].forEach(s => {
+      document.getElementById('btn-' + s).className = 'status-btn';
+    });
+    const cls = { attend: 'sel-attend', absent: 'sel-absent', undecided: 'sel-undecided' };
+    const hints = { attend: '출석으로 등록됩니다.', absent: '불참으로 등록됩니다.', undecided: '미정으로 등록됩니다.' };
+    document.getElementById('btn-' + status).className = 'status-btn ' + cls[status];
+    document.getElementById('status-hint').textContent = hints[status];
+  }
+
+  function renderMembers(records) {
+    const list = records || [];
+    const groups = { attend: [], absent: [], undecided: [] };
+    list.forEach(row => {
+      if (groups[row.status]) groups[row.status].push(row.name);
+      else if (row.status === '출석') groups.attend.push(row.name);
+      else if (row.status === '불참') groups.absent.push(row.name);
+      else if (row.status === '미정') groups.undecided.push(row.name);
+    });
+
+    ['attend', 'absent', 'undecided'].forEach(s => {
+      document.getElementById('cnt-' + s).textContent = groups[s].length;
+      const el = document.getElementById('list-' + s);
+      el.innerHTML = groups[s].length === 0
+        ? '<span class="empty-msg">아직 없습니다</span>'
+        : groups[s].map(n => '<span class="member-chip">' + n + '</span>').join('');
+    });
+  }
+
+  function renderTeams(teams, isPublic) {
+    const content = document.getElementById('team-content');
+    if (!teams || teams.length === 0) {
+      content.innerHTML = '<div class="team-waiting">출석 인원이 등록되면 팀이 배정됩니다</div>';
+      if (isCoachMode) document.getElementById('coachMemberList').innerHTML = '';
+      return;
+    }
+
+    if (isCoachMode) {
+      renderCoachControls(teams);
+    }
+
+    if (!isCoachMode && !isPublic) {
+      content.innerHTML = '<div class="team-waiting" style="color:#1d4ed8; font-weight:bold; padding: 2rem 0;">🔒 코치진이 팀 배정을 조율 중입니다.<br>잠시만 기다려주세요!</div>';
+      return;
+    }
+
+    const teamColors = { 'A': 'teamA', 'B': 'teamB', 'C': 'teamC', 'D': 'teamD' };
+    const teamIcons = { 'A': '🔵', 'B': '🔴', 'C': '🟢', 'D': '🟡' };
+
+    content.innerHTML = '<div class="team-grid">' +
+      teams.map(team => {
+        const colorClass = teamColors[team.name] || 'teamA';
+        const icon = teamIcons[team.name] || '⚽';
+        return '<div class="team-box ' + colorClass + '">' +
+          '<div class="team-name">' + icon + ' ' + team.name + '팀</div>' +
+          '<div class="team-members">' +
+          team.members.map(m => '<div class="team-member-item"><span class="team-member-name">' + m + '</span></div>').join('') +
+          '</div>' +
+          '<div class="team-count">' + team.members.length + '명</div>' +
+          '</div>';
+      }).join('') +
+      '</div>';
+  }
+
+  function updatePublicBtnUI(isPublic) {
+    const btn = document.getElementById('publicBtn');
+    if (!btn) return;
+    if (isPublic) {
+      btn.textContent = '👁️ 공개 상태 (누르면 숨김)';
+      btn.className = 'public-toggle-btn is-public';
+    } else {
+      btn.textContent = '🙈 숨김 상태 (누르면 공개)';
+      btn.className = 'public-toggle-btn is-hidden';
+    }
+  }
+
+  function fetchAttendance() {
+    const cb = 'load_' + Date.now();
+    window[cb] = function(data) {
+      delete window[cb];
+      if (s.parentNode) s.parentNode.removeChild(s);
+      cachedData = data;
+      renderMembers(data.records || []);
+      const pub = data.teamPublic !== undefined ? data.teamPublic : true;
+      updatePublicBtnUI(pub);
+      renderTeams(data.teams, isCoachMode ? true : pub);
+    };
+    const s = document.createElement('script');
+    s.src = `${PROXY_URL}?action=getAttendance&date=${targetDate}&callback=${cb}&_t=${Date.now()}`;
+    document.body.appendChild(s);
+  }
+
+  function submitForm() {
+    const name = document.getElementById('name').value.trim();
+    if (!name) { alert('이름을 입력해 주세요.'); return; }
+    if (!selectedStatus) { alert('출석 여부를 선택해 주세요.'); return; }
+
+    const statusText = { attend: '출석', absent: '불참', undecided: '미정' };
+    const savedName = name;
+    const savedStatus = selectedStatus;
+
+    document.getElementById('name').value = '';
+    selectedStatus = null;
+    ['attend', 'absent', 'undecided'].forEach(s => {
+      document.getElementById('btn-' + s).className = 'status-btn';
+    });
+    document.getElementById('status-hint').textContent = '';
+    alert(savedName + '님 ' + statusText[savedStatus] + ' 등록 완료!');
+
+    const cb = 'submit_' + Date.now();
+    window[cb] = function(result) {
+      delete window[cb];
+      if (s.parentNode) s.parentNode.removeChild(s);
+      fetchAttendance();
+    };
+    const s = document.createElement('script');
+    s.src = `${PROXY_URL}?action=submitAttendance&date=${targetDate}&name=${encodeURIComponent(savedName)}&status=${savedStatus}&callback=${cb}&_t=${Date.now()}`;
+    document.body.appendChild(s);
+  }
+
+  // 코치 모드
+  function promptCoachMode() {
+    if (!isCoachMode) {
+      const pw = prompt('코치 비밀번호를 입력하세요:');
+      if (pw === '1234') {
+        isCoachMode = true;
+        document.getElementById('coachPanel').style.display = 'block';
+        if (cachedData) {
+          renderTeams(cachedData.teams, true);
+          updatePublicBtnUI(cachedData.teamPublic);
+        }
+      }
+    } else {
+      isCoachMode = false;
+      document.getElementById('coachPanel').style.display = 'none';
+      if (cachedData) renderTeams(cachedData.teams, cachedData.teamPublic);
+    }
+  }
+
+  function renderCoachControls(teams) {
+    const listEl = document.getElementById('coachMemberList');
+    listEl.innerHTML = '';
+    const allNames = ['A', 'B', 'C', 'D'].slice(0, Math.max(teams.length, 2));
+
+    teams.forEach(t => {
+      t.members.forEach(member => {
+        let opts = allNames.map(tn => `<option value="${tn}" ${tn === t.name ? 'selected' : ''}>${tn}팀</option>`).join('');
+        listEl.innerHTML += `
+          <div class="coach-item">
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${member}</span>
+            <select data-member="${member}" class="coach-sel">
+              ${opts}
+            </select>
+          </div>
+        `;
+      });
+    });
+  }
+
+  function applyCoachTeamChanges() {
+    const selects = document.querySelectorAll('.coach-sel');
+    selects.forEach(sel => {
+      const name = sel.getAttribute('data-member');
+      const newTeam = sel.value;
+      const cb = 'c_' + Math.random().toString(36).substring(7);
+      window[cb] = function() {
+        delete window[cb];
+        if (s.parentNode) s.parentNode.removeChild(s);
+      };
+      const s = document.createElement('script');
+      s.src = `${PROXY_URL}?action=updateTeam&date=${targetDate}&name=${encodeURIComponent(name)}&newTeam=${encodeURIComponent(newTeam)}&callback=${cb}&_t=${Date.now()}`;
+      document.body.appendChild(s);
+    });
+
+    setTimeout(() => {
+      fetchAttendance();
+    }, 800);
+  }
+
+  function togglePublicStatus() {
+    const cur = cachedData ? Boolean(cachedData.teamPublic) : false;
+    const next = !cur;
+    
+    // UI 즉시 반영
+    if (cachedData) cachedData.teamPublic = next;
+    updatePublicBtnUI(next);
+
+    const cb = 'pub_' + Date.now();
+    window[cb] = function() {
+      delete window[cb];
+      if (s.parentNode) s.parentNode.removeChild(s);
+      fetchAttendance();
+    };
+    const s = document.createElement('script');
+    s.src = `${PROXY_URL}?action=toggleTeamPublic&date=${targetDate}&public=${next}&callback=${cb}&_t=${Date.now()}`;
+    document.body.appendChild(s);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setupDate();
+    fetchAttendance();
+  });
+</script>
+
+</body>
+</html>
