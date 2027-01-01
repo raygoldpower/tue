@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0f172a">
-<title>한마음FC 화요일 출석체크</title>
+<title>한마음FC 2027 화요일 출석체크</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Segoe UI', sans-serif; background: #f1f5f9; color: #0f172a; min-height: 100vh; padding: 1.5rem 1rem 3rem; }
@@ -15,6 +15,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'N
 .title-card::before { content: ""; position: absolute; top: -70px; right: -50px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(34, 211, 238, 0.22) 0%, rgba(34, 211, 238, 0) 68%); pointer-events: none; }
 .title-card::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, #22d3ee 0%, #3b82f6 55%, #1e3a8a 100%); }
 .club-name { font-size: 13px; font-weight: 600; color: rgba(226, 232, 240, 0.85); letter-spacing: 0.02em; margin-bottom: 10px; position: relative; }
+.season-badge { display: inline-block; margin-left: 5px; padding: 1px 9px; border-radius: 999px; background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(34, 211, 238, 0.5); color: #67e8f9; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; vertical-align: middle; }
 .day-badge { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: 999px; background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.45); color: #67e8f9; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 12px; position: relative; }
 .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 8px #22d3ee; }
 .big-date { font-size: 36px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 6px; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28); font-variant-numeric: tabular-nums; position: relative; }
@@ -107,8 +108,8 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
 
   <div class="title-card">
     <button type="button" class="coach-header-toggle" onclick="promptCoachMode()">⚽ 코치모드</button>
-    <div class="club-name">⚽ 한마음FC 화요일 출석체크</div>
-    <div class="day-badge"><span class="badge-dot"></span>화요일 야간 풋살</div>
+    <div class="club-name">⚽ 한마음FC 화요일 출석체크 <span class="season-badge">2027</span></div>
+    <div class="day-badge"><span class="badge-dot"></span>화요일 야간 풋살 · 2027 시즌</div>
     <div class="big-date" id="big-date">불러오는 중...</div>
     <div class="sub-info">매주 화요일 저녁 9시 풋살 출석체크</div>
   </div>
