@@ -94,6 +94,24 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
 .coach-item { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 6px 8px; border-radius: 8px; border: 1px solid #bfdbfe; font-size: 12.5px; font-weight: 600; gap: 4px; color: #1e293b; }
 .coach-sel { font-size: 11.5px; padding: 2px 4px; border-radius: 6px; border: 1px solid #93c5fd; background: #f8fafc; font-weight: 600; cursor: pointer; color: #1e3a8a; }
 .coach-apply-btn { width: 100%; padding: 11px; border-radius: 10px; border: none; background: #2563eb; color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.coach-apply-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.coach-status { min-height: 16px; margin: 8px 2px 0; font-size: 12px; font-weight: 700; color: #1d4ed8; text-align: center; word-break: keep-all; }
+.coach-status.is-ok { color: #047857; }
+.coach-status.is-err { color: #dc2626; }
+.coach-empty-hint { grid-column: 1 / -1; text-align: center; font-size: 12.5px; font-weight: 600; color: #475569; line-height: 1.55; padding: 10px 8px; background: #fff; border: 1px dashed #93c5fd; border-radius: 8px; word-break: keep-all; }
+.coach-add-box { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #93c5fd; }
+.coach-add-title { font-size: 12px; font-weight: 700; color: #1d4ed8; margin-bottom: 8px; }
+.coach-add-row { display: flex; align-items: stretch; gap: 6px; }
+input[type="text"].coach-add-input { flex: 1 1 auto; min-width: 0; width: auto; padding: 9px 10px; border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 14px; outline: none; background: #fff; color: #0f172a; box-shadow: none; }
+input[type="text"].coach-add-input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+select.coach-add-team { flex: 0 0 auto; padding: 0 4px; border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 13px; font-weight: 700; background: #fff; color: #1e3a8a; }
+.coach-add-btn { flex: 0 0 auto; padding: 9px 14px; border: none; border-radius: 10px; background: #2563eb; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.coach-add-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.coach-quick-head { font-size: 11.5px; font-weight: 600; color: #475569; margin: 10px 0 6px; }
+.coach-quick-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.coach-quick-chip { border: 1px solid #93c5fd; background: #fff; color: #1e3a8a; border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.coach-quick-chip.is-active { background: #2563eb; border-color: #2563eb; color: #fff; }
+.coach-chip-tag { font-size: 10.5px; font-weight: 500; opacity: 0.7; }
 .coach-apply-btn:hover { background: #1d4ed8; }
 
 /* 코치모드 비밀번호 모달 (인앱 브라우저에서 prompt() 차단 대응) */
@@ -163,7 +181,23 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
         <button type="button" class="public-toggle-btn is-public" id="publicBtn" onclick="togglePublicStatus()">👁️ 공개 상태</button>
       </div>
       <div class="coach-member-grid" id="coachMemberList"></div>
-      <button type="button" class="coach-apply-btn" onclick="applyCoachTeamChanges()">팀 변경 적용하기</button>
+      <button type="button" class="coach-apply-btn" id="coachApplyBtn" onclick="applyCoachTeamChanges()">팀 변경 적용하기</button>
+      <p class="coach-status" id="coachStatus" role="status" aria-live="polite"></p>
+      <div class="coach-add-box">
+        <div class="coach-add-title">➕ 미출석 회원도 A~D팀에 추가</div>
+        <div class="coach-add-row">
+          <input type="text" id="coachAddName" class="coach-add-input" placeholder="이름 직접 입력" autocomplete="off" enterkeyhint="done" />
+          <select id="coachAddTeam" class="coach-add-team" aria-label="배정할 팀">
+            <option value="A">A팀</option>
+            <option value="B">B팀</option>
+            <option value="C">C팀</option>
+            <option value="D">D팀</option>
+          </select>
+          <button type="button" class="coach-add-btn" id="coachAddBtn" onclick="addCoachMember()">추가</button>
+        </div>
+        <div class="coach-quick-head" id="coachQuickHead">미배정 회원 빠른 선택</div>
+        <div class="coach-quick-list" id="coachQuickList"></div>
+      </div>
     </div>
 
     <div id="team-content"><div class="team-waiting">출석 인원이 등록되면 팀이 배정됩니다</div></div>
@@ -221,6 +255,13 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
   let selectedStatus = null;
   let isCoachMode = false;
   let cachedData = null;
+  let coachSaving = false;
+  let coachAdding = false;
+  let __jsonpSeq = 0;
+
+  const TEAM_KEYS = ['A', 'B', 'C', 'D'];
+  const NAME_ALIAS_GROUPS = [['강성금산', '강산']];
+  const STATUS_LABELS = { attend: '출석', '출석': '출석', absent: '불참', '불참': '불참', undecided: '미정', '미정': '미정' };
 
   function setupDate() {
     const now = new Date();
@@ -268,16 +309,56 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
     });
   }
 
+  function teamKey(name) {
+    return String(name || '').trim().replace(/팀$/, '').toUpperCase();
+  }
+
+  function sortTeams(teams) {
+    return (teams || []).slice().sort(function(a, b) {
+      const ia = TEAM_KEYS.indexOf(teamKey(a && a.name));
+      const ib = TEAM_KEYS.indexOf(teamKey(b && b.name));
+      if (ia === -1 && ib === -1) return 0;
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+  }
+
+  function normalizePersonName(name) {
+    return String(name || '').replace(/\s/g, '').trim();
+  }
+
+  // '강성금산' ↔ '강산' 처럼 같은 사람으로 묶인 이름은 같은 키로 비교한다. (백엔드 NAME_ALIAS_GROUPS와 동일)
+  function personKey(name) {
+    const n = normalizePersonName(name);
+    for (let i = 0; i < NAME_ALIAS_GROUPS.length; i++) {
+      if (NAME_ALIAS_GROUPS[i].indexOf(n) !== -1) return NAME_ALIAS_GROUPS[i][0];
+    }
+    return n;
+  }
+
+  function escapeHtml(v) {
+    return String(v === undefined || v === null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function dayQuery() {
+    return (typeof DAY_TYPE !== 'undefined' && DAY_TYPE) ? '&day=' + encodeURIComponent(DAY_TYPE) : '';
+  }
+
   function renderTeams(teams, isPublic) {
     const content = document.getElementById('team-content');
-    if (!teams || teams.length === 0) {
-      content.innerHTML = '<div class="team-waiting">출석 인원이 등록되면 팀이 배정됩니다</div>';
-      if (isCoachMode) document.getElementById('coachMemberList').innerHTML = '';
-      return;
-    }
+    const sorted = sortTeams(teams);
+    const hasTeams = sorted.some(function(t) { return t && t.members && t.members.length > 0; });
 
     if (isCoachMode) {
-      renderCoachControls(teams);
+      renderCoachControls(sorted);
+    }
+
+    if (!hasTeams) {
+      content.innerHTML = '<div class="team-waiting">출석 인원이 등록되면 팀이 배정됩니다</div>';
+      return;
     }
 
     if (!isCoachMode && !isPublic) {
@@ -289,15 +370,18 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
     const teamIcons = { 'A': '🔵', 'B': '🔴', 'C': '🟢', 'D': '🟡' };
 
     content.innerHTML = '<div class="team-grid">' +
-      teams.map(team => {
-        const colorClass = teamColors[team.name] || 'teamA';
-        const icon = teamIcons[team.name] || '⚽';
+      sorted.map(function(team) {
+        const key = teamKey(team.name);
+        const colorClass = teamColors[key] || 'teamA';
+        const icon = teamIcons[key] || '⚽';
+        const label = key ? key + '팀' : String(team.name || '');
+        const members = team.members || [];
         return '<div class="team-box ' + colorClass + '">' +
-          '<div class="team-name">' + icon + ' ' + team.name + '팀</div>' +
+          '<div class="team-name">' + icon + ' ' + escapeHtml(label) + '</div>' +
           '<div class="team-members">' +
-          team.members.map(m => '<div class="team-member-item"><span class="team-member-name">' + m + '</span></div>').join('') +
+          members.map(function(m) { return '<div class="team-member-item"><span class="team-member-name">' + escapeHtml(m) + '</span></div>'; }).join('') +
           '</div>' +
-          '<div class="team-count">' + team.members.length + '명</div>' +
+          '<div class="team-count">' + members.length + '명</div>' +
           '</div>';
       }).join('') +
       '</div>';
@@ -401,9 +485,12 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
       closeCoachPwModal();
       isCoachMode = true;
       document.getElementById('coachPanel').style.display = 'block';
+      setCoachStatus('', '');
       if (cachedData) {
         renderTeams(cachedData.teams, true);
         updatePublicBtnUI(cachedData.teamPublic);
+      } else {
+        renderCoachControls([]);
       }
       return;
     }
@@ -412,44 +499,206 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
     input.focus();
   }
 
-  function renderCoachControls(teams) {
-    const listEl = document.getElementById('coachMemberList');
-    listEl.innerHTML = '';
-    const allNames = ['A', 'B', 'C', 'D'].slice(0, Math.max(teams.length, 2));
-
-    teams.forEach(t => {
-      t.members.forEach(member => {
-        let opts = allNames.map(tn => `<option value="${tn}" ${tn === t.name ? 'selected' : ''}>${tn}팀</option>`).join('');
-        listEl.innerHTML += `
-          <div class="coach-item">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${member}</span>
-            <select data-member="${member}" class="coach-sel">
-              ${opts}
-            </select>
-          </div>
-        `;
-      });
-    });
+  function setCoachStatus(msg, kind) {
+    const el = document.getElementById('coachStatus');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'coach-status' + (kind ? ' is-' + kind : '');
   }
 
-  function applyCoachTeamChanges() {
-    const selects = document.querySelectorAll('.coach-sel');
-    selects.forEach(sel => {
-      const name = sel.getAttribute('data-member');
-      const newTeam = sel.value;
-      const cb = 'c_' + Math.random().toString(36).substring(7);
-      window[cb] = function() {
-        delete window[cb];
-        if (s.parentNode) s.parentNode.removeChild(s);
-      };
-      const s = document.createElement('script');
-      s.src = `${PROXY_URL}?action=updateTeam&date=${targetDate}&day=${DAY_TYPE}&name=${encodeURIComponent(name)}&newTeam=${encodeURIComponent(newTeam)}&callback=${cb}&_t=${Date.now()}`;
-      document.body.appendChild(s);
+  // 코치모드: 배정된 회원마다 A~D팀 4개 선택지를 항상 모두 보여준다. (0명이어도 빈 안내 + 추가 UI 유지)
+  function renderCoachControls(teams) {
+    const listEl = document.getElementById('coachMemberList');
+    if (!listEl) return;
+    const sorted = sortTeams(teams);
+    let html = '';
+    sorted.forEach(function(t) {
+      const key = teamKey(t && t.name);
+      const members = (t && t.members) || [];
+      const selectedTeam = TEAM_KEYS.indexOf(key) !== -1 ? key : TEAM_KEYS[0];
+      members.forEach(function(member) {
+        const opts = TEAM_KEYS.map(function(tn) {
+          return '<option value="' + tn + '"' + (tn === selectedTeam ? ' selected' : '') + '>' + tn + '팀</option>';
+        }).join('');
+        html += '<div class="coach-item">' +
+          '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(member) + '</span>' +
+          '<select data-member="' + escapeHtml(member) + '" data-orig-team="' + selectedTeam + '" class="coach-sel">' +
+            opts +
+          '</select>' +
+          '</div>';
+      });
     });
+    listEl.innerHTML = html || '<div class="coach-empty-hint">아직 배정된 인원이 없습니다. 아래에서 이름을 추가해 A~D팀에 배정하세요.</div>';
+    renderCoachQuickChips();
+  }
 
-    setTimeout(() => {
+  // 미배정 회원 후보: (a) 출석부 records 중 팀에 없는 사람 + (b) 토요일 당번명단(dutyList) 중 팀에 없는 사람
+  function collectUnassignedMembers(data) {
+    const out = [];
+    if (!data) return out;
+    const assigned = {};
+    (data.teams || []).forEach(function(t) {
+      ((t && t.members) || []).forEach(function(m) { assigned[personKey(m)] = true; });
+    });
+    const seen = {};
+    function addCandidate(name, tag) {
+      const raw = String(name || '').trim();
+      const k = personKey(raw);
+      if (!k || assigned[k] || seen[k]) return;
+      seen[k] = true;
+      out.push({ name: raw, tag: tag || '' });
+    }
+    (data.records || []).forEach(function(r) {
+      addCandidate(r && r.name, STATUS_LABELS[String((r && r.status) || '').trim()] || '');
+    });
+    (data.dutyList || []).forEach(function(d) {
+      addCandidate(d && d.name, '미출석');
+    });
+    return out;
+  }
+
+  function renderCoachQuickChips() {
+    const listEl = document.getElementById('coachQuickList');
+    const headEl = document.getElementById('coachQuickHead');
+    if (!listEl) return;
+    const items = collectUnassignedMembers(cachedData);
+    if (items.length === 0) {
+      if (headEl) headEl.textContent = '미배정 회원 없음 — 모두 팀에 배정되었습니다';
+      listEl.innerHTML = '';
+      return;
+    }
+    if (headEl) headEl.textContent = '미배정 회원 빠른 선택 (' + items.length + '명 · 누르면 이름 입력)';
+    listEl.innerHTML = items.map(function(it) {
+      return '<button type="button" class="coach-quick-chip" data-name="' + escapeHtml(it.name) + '" onclick="pickCoachQuick(this)">' +
+        escapeHtml(it.name) + (it.tag ? '<span class="coach-chip-tag"> ' + escapeHtml(it.tag) + '</span>' : '') +
+        '</button>';
+    }).join('');
+  }
+
+  // 칩을 누르면 이름 입력칸에 채운다. (팀 선택 후 [추가] → addCoachMember)
+  function pickCoachQuick(el) {
+    const name = (el && el.getAttribute) ? (el.getAttribute('data-name') || '') : '';
+    if (!name) return;
+    const input = document.getElementById('coachAddName');
+    if (input) {
+      input.value = name;
+      input.focus();
+    }
+    const chips = document.querySelectorAll('.coach-quick-chip');
+    for (let i = 0; i < chips.length; i++) chips[i].className = 'coach-quick-chip';
+    el.className = 'coach-quick-chip is-active';
+    setCoachStatus(name + ' 선택됨 · 팀을 고르고 [추가]를 누르세요.', 'info');
+  }
+
+  // JSONP 1건: 콜백 또는 timeoutMs(응답 지연 대비) 중 먼저 오는 쪽으로 정확히 한 번만 onDone 호출
+  function jsonpCall(url, onDone, timeoutMs) {
+    const cb = '__hmfc_cb_' + (++__jsonpSeq) + '_' + Date.now();
+    const s = document.createElement('script');
+    let finished = false;
+    let timer = null;
+    function finish(result, failed) {
+      if (finished) return;
+      finished = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (s.parentNode) s.parentNode.removeChild(s);
+      window[cb] = function() {};
+      if (onDone) onDone(result, failed || null);
+    }
+    window[cb] = function(data) { finish(data, null); };
+    s.onerror = function() { finish(null, 'network'); };
+    s.src = url + '&callback=' + cb + '&_t=' + Date.now();
+    if (timeoutMs) timer = setTimeout(function() { finish(null, 'timeout'); }, timeoutMs);
+    document.body.appendChild(s);
+  }
+
+  // 코치모드: 이름 직접 입력(또는 미배정 칩) → A~D팀 선택 → 추가. 출석 안 한 회원도 즉시 팀 배정.
+  function addCoachMember() {
+    if (coachAdding) return;
+    const input = document.getElementById('coachAddName');
+    const teamSel = document.getElementById('coachAddTeam');
+    const btn = document.getElementById('coachAddBtn');
+    const name = normalizePersonName(input ? input.value : '');
+    const newTeam = teamSel ? teamSel.value : '';
+
+    if (!name) {
+      setCoachStatus('이름을 입력하거나 아래 미배정 회원을 눌러 주세요.', 'err');
+      if (input) input.focus();
+      return;
+    }
+    if (TEAM_KEYS.indexOf(newTeam) === -1) {
+      setCoachStatus('A~D팀 중 하나를 선택해 주세요.', 'err');
+      return;
+    }
+
+    coachAdding = true;
+    if (btn) { btn.disabled = true; btn.textContent = '추가 중...'; }
+    setCoachStatus(name + '님 → ' + newTeam + '팀 추가 중...', 'busy');
+
+    const url = `${PROXY_URL}?action=updateTeam&date=${targetDate}${dayQuery()}&name=${encodeURIComponent(name)}&newTeam=${encodeURIComponent(newTeam)}`;
+    jsonpCall(url, function(res, err) {
+      coachAdding = false;
+      if (btn) { btn.disabled = false; btn.textContent = '추가'; }
+      if (!err && res && res.success !== false) {
+        if (input) input.value = '';
+        setCoachStatus(name + '님 ' + newTeam + '팀에 추가 완료!', 'ok');
+      } else if (err === 'timeout') {
+        setCoachStatus('응답이 없습니다. 새로고침 후 배정 여부를 확인해 주세요.', 'err');
+      } else {
+        setCoachStatus(name + '님 추가 실패. 잠시 후 다시 시도해 주세요.', 'err');
+      }
       fetchAttendance();
-    }, 800);
+    }, 8000);
+  }
+
+  // 코치모드: 바뀐 회원만 한 건씩 순서대로 저장한다. (Apps Script LockService 경합 방지)
+  function applyCoachTeamChanges() {
+    if (coachSaving) return;
+    const selects = document.querySelectorAll('.coach-sel');
+    const changes = [];
+    for (let i = 0; i < selects.length; i++) {
+      const sel = selects[i];
+      const name = sel.getAttribute('data-member');
+      const orig = sel.getAttribute('data-orig-team');
+      if (!name) continue;
+      if (orig !== null && sel.value === orig) continue;
+      changes.push({ name: name, newTeam: sel.value });
+    }
+    if (changes.length === 0) {
+      setCoachStatus('변경된 항목이 없습니다.', 'info');
+      return;
+    }
+    coachSaving = true;
+    const applyBtn = document.getElementById('coachApplyBtn');
+    if (applyBtn) applyBtn.disabled = true;
+    runCoachChangeQueue(changes, 0, 0, 0, applyBtn);
+  }
+
+  function runCoachChangeQueue(changes, index, okCount, failCount, applyBtn) {
+    if (index >= changes.length) {
+      coachSaving = false;
+      if (applyBtn) applyBtn.disabled = false;
+      if (failCount === 0) setCoachStatus('저장 완료! (' + okCount + '건)', 'ok');
+      else if (okCount === 0) setCoachStatus('저장 실패 (' + failCount + '건). 잠시 후 다시 시도해 주세요.', 'err');
+      else setCoachStatus('일부 저장 완료 (' + okCount + '/' + changes.length + ') · 실패 ' + failCount + '건', 'err');
+      fetchAttendance();
+      return;
+    }
+    const c = changes[index];
+    setCoachStatus('저장 중... (' + (index + 1) + '/' + changes.length + ')', 'busy');
+    const url = `${PROXY_URL}?action=updateTeam&date=${targetDate}${dayQuery()}&name=${encodeURIComponent(c.name)}&newTeam=${encodeURIComponent(c.newTeam)}`;
+    jsonpCall(url, function(res, err) {
+      if (!err && res && res.success !== false) {
+        // 같은 항목을 다시 보내지 않도록 기준값 갱신
+        const selects = document.querySelectorAll('.coach-sel');
+        for (let i = 0; i < selects.length; i++) {
+          if (selects[i].getAttribute('data-member') === c.name) selects[i].setAttribute('data-orig-team', c.newTeam);
+        }
+        okCount++;
+      } else {
+        failCount++;
+      }
+      runCoachChangeQueue(changes, index + 1, okCount, failCount, applyBtn);
+    }, 8000);
   }
 
   function togglePublicStatus() {
@@ -477,6 +726,12 @@ input[type="text"]:focus { border-color: #2563eb; background: #fff; box-shadow: 
     document.getElementById('coachPwInput').addEventListener('keydown', function(e) {
       if (e.key === 'Enter') { e.preventDefault(); submitCoachPw(); }
     });
+    const coachAddNameInput = document.getElementById('coachAddName');
+    if (coachAddNameInput) {
+      coachAddNameInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); addCoachMember(); }
+      });
+    }
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
         const modal = document.getElementById('coachPwModal');
